@@ -44,6 +44,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+private val voiceIcon = ImageVector.Builder("Audio",24.dp,24.dp,24f,24f).apply {
+    path(fill = SolidColor(Color.Black)) {
+        for ((i,h) in listOf(3f,7f,10f,5f,3f).withIndex()) {
+            val x = 2f + i*4.5f
+            moveTo(x,12f-h)
+            horizontalLineTo(x+2f)
+            verticalLineTo(12f+h)
+            horizontalLineTo(x)
+            close()
+        }
+    }
+}.build()
+
 val icons = listOf(Icons.Rounded.MailOutline, voiceIcon, Icons.Rounded.List,
     Icons.Rounded.Create, Icons.Rounded.Place, Icons.Rounded.Build, Icons.Rounded.Search,
     Icons.Rounded.AddCircle, Icons.Rounded.FavoriteBorder, Icons.Rounded.Settings, Icons.Rounded.Info)
@@ -174,15 +187,3 @@ fun Panel(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-private val voiceIcon = ImageVector.Builder("Audio",24.dp,24.dp,24f,24f).apply {
-    path(fill = SolidColor(Color.Black)) {
-        for ((i,h) in listOf(3f,7f,10f,5f,3f).withIndex()) {
-            val x = 2f + i*4.5f
-            moveTo(x,12f-h)
-            horizontalLineTo(x+2f)
-            verticalLineTo(12f+h)
-            horizontalLineTo(x)
-            close()
-        }
-    }
-}.build()
