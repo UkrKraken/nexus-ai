@@ -191,4 +191,3 @@ fun Panel(content: @Composable ColumnScope.() -> Unit) {
         }
     }
 }
-
