@@ -5,12 +5,24 @@ import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.*
 
 val Context.preferences by preferencesDataStore("settings")
 
 class Nexus : Application() {
-    val db by lazy { Room.databaseBuilder(this, LocalDb::class.java, "nexus.db").build() }
+    private val unicodeSearch = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // The generated Room delegate recreates external-content sync triggers after migration.
+            assets.open("migration_1_2.sql").bufferedReader().useLines { lines ->
+                lines.filter { it.isNotBlank() }.forEach { db.execSQL(it) }
+            }
+        }
+    }
+    val db by lazy {
+        Room.databaseBuilder(this, LocalDb::class.java, "nexus.db").addMigrations(unicodeSearch).build()
+    }
 }
 
 @Entity(tableName = "conversations")
@@ -24,7 +36,7 @@ data class Message(val chat: Long, val role: String, val body: String, @PrimaryK
 @Entity(tableName = "memories")
 data class Memo(val kind: String, val body: String, @PrimaryKey(autoGenerate = true) val id: Int = 0)
 
-@Fts4(contentEntity = Memo::class)
+@Fts4(tokenizer = FtsOptions.TOKENIZER_UNICODE61, contentEntity = Memo::class)
 @Entity(tableName = "memo_index")
 data class MemoIndex(val body: String)
 
@@ -36,7 +48,7 @@ data class Doc(val name: String, val subject: String, @PrimaryKey(autoGenerate =
 ])
 data class Chunk(val doc: Long, val page: Int, val body: String, @PrimaryKey(autoGenerate = true) val id: Int = 0)
 
-@Fts4(contentEntity = Chunk::class)
+@Fts4(tokenizer = FtsOptions.TOKENIZER_UNICODE61, contentEntity = Chunk::class)
 @Entity(tableName = "chunk_index")
 data class ChunkIndex(val body: String)
 
@@ -96,7 +108,7 @@ interface Records {
 }
 
 @Database(entities = [Chat::class, Message::class, Memo::class, MemoIndex::class, Doc::class, Chunk::class,
-    ChunkIndex::class, Reminder::class, Pack::class, Check::class, Favorite::class], version = 1)
+    ChunkIndex::class, Reminder::class, Pack::class, Check::class, Favorite::class], version = 2)
 abstract class LocalDb : RoomDatabase() {
     abstract fun records(): Records
 }

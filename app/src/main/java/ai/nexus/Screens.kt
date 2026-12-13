@@ -32,7 +32,7 @@ import kotlinx.coroutines.*
         Heading("Whisper · Piper · OCR · OSM")
         Hint("Whisper tiny / base multilingual, Piper в ZIP, tessdata 4.1.0, карты .nexusmap")
         Actions {
-            listOf("asr" to "Whisper","voice" to "Piper","map" to "Карта","rus" to "rus","ukr" to "ukr","eng" to "eng").forEach {
+            listOf("asr" to "Whisper","voice" to "Piper","map" to tr("Карта","Мапа","Map"),"rus" to "rus","ukr" to "ukr","eng" to "eng").forEach {
                 DocumentButton(it.second,vm,it.first,sha)
             }
         }
@@ -43,8 +43,8 @@ import kotlinx.coroutines.*
             Heading(p.key)
             SelectionContainer { Hint((p.size shr 20).toString() + " MiB · SHA-256 " + p.sha) }
             Actions {
-                Btn(if (pack(p.kind)==p) "✓" else "Выбрать",!busy) { choose(p) }
-                Confirm("Удалить","Удалить пакет?") { launchTask {
+                Btn(if (pack(p.kind)==p) "✓" else tr("Выбрать","Вибрати","Select"),!busy) { choose(p) }
+                Confirm(tr("Удалить","Видалити","Delete"),tr("Удалить пакет?","Видалити пакет?","Delete package?")) { launchTask {
                     if (p.kind=="map") clearRegion()
                     check(files.directory(p).deleteRecursively())
                     dao.drop(p)
@@ -63,13 +63,13 @@ import kotlinx.coroutines.*
         Heading("Language · Tema")
         choices("language", listOf("ru","uk","en"), "ru")
         choices("theme", listOf("system","dark","light"), "system")
-        Field(get("name","NEXUS AI"),"Имя") { set("name",it.take(24)) }
-        Field(get("persona","Объясняй кратко"),"Стиль ответа",4) { set("persona",it.take(260)) }
+        Field(get("name","NEXUS AI"),tr("Имя","Ім’я","Name")) { set("name",it.take(24)) }
+        Field(get("persona","Объясняй кратко"),tr("Стиль ответа","Стиль відповіді","Answer style"),4) { set("persona",it.take(260)) }
     }
     Panel {
-        Heading("Профиль CPU")
+        Heading(tr("Профиль CPU","Профіль CPU","CPU profile"))
         Actions {
-            listOf("Экономный","Баланс","Эксперимент").forEachIndexed { i, s ->
+            listOf(tr("Экономный","Економний","Saver"),tr("Баланс","Баланс","Balanced"),tr("Эксперимент","Експеримент","Experimental")).forEachIndexed { i, s ->
                 Btn(s) {
                     set("context",listOf("1024","2048","4096")[i])
                     set("threads",listOf("2","3","4")[i])
@@ -87,14 +87,32 @@ import kotlinx.coroutines.*
         choices("temp",listOf("0.2","0.65","0.9"),"0.65")
         Hint("Top P")
         choices("top",listOf("0.7","0.9","1"),"0.9")
-        Hint("Скорость речи")
+        Hint(tr("Скорость речи","Швидкість мовлення","Speed"))
         choices("speed",listOf("0.8","1","1.2"),"1")
-        Hint("Громкость")
+        Hint(tr("Громкость","Гучність","Volume"))
         choices("volume",listOf("0.3","0.6","0.9","1"),"0.9")
-        Toggle("Системный офлайн-голос",get("system")=="yes") { set("system",if (it) "yes" else "no") }
-        Btn("Тест голоса",!busy) { launchTask { testSpeech() } }
+        Toggle(tr("Системный офлайн-голос","Системний офлайн-голос","Offline system voice"),get("system")=="yes") { set("system",if (it) "yes" else "no") }
+        Btn(tr("Тест голоса","Тест голосу","Test voice"),!busy) { launchTask { testSpeech() } }
     }
-    Confirm("Стереть все данные","Стереть историю, настройки, карты и модели?") {
+    Panel {
+        Heading(tr("Копия чатов и памяти","Копія чатів і пам’яті","Chat and memory backup"))
+        var pass by remember { mutableStateOf("") }
+        val restorePicker = rememberLauncherForActivityResult(OpenDocument()) { uri ->
+            uri?.let { val password = pass; pass = ""; launchTask { restore(it,password) } }
+        }
+        Hint(tr("Пустой пароль — открытый JSON. От 10 символов — AES-GCM. Восстановление добавляет записи, включая дубли.","Без пароля — відкритий JSON. Від 10 символів — AES-GCM. Відновлення додає записи, включаючи дублікати.","No password means plain JSON. Use 10+ characters for AES-GCM. Restore appends records, including duplicates."))
+        OutlinedTextField(pass,{ pass = it.take(256) },singleLine = true,label = { Text(tr("Пароль","Пароль","Password")) },
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+        Actions {
+            Confirm(tr("Создать","Створити","Create"),tr("Экспортировать чаты и память?","Експортувати чати й пам’ять?","Export chats and memory?")) {
+                val password = pass
+                pass = ""
+                launchTask { backup(password) }
+            }
+            Confirm(tr("Восстановить","Відновити","Restore"),tr("Добавить записи из доверенной копии?","Додати записи з надійної копії?","Append records from a trusted backup?")) { restorePicker.launch(arrayOf("*/*")) }
+        }
+    }
+    Confirm(tr("Стереть все данные","Стерти всі дані","Erase all data"),tr("Стереть историю, настройки, карты и модели?","Стерти історію, налаштування, мапи й моделі?","Erase history, settings, maps and models?")) {
         app.getSystemService(ActivityManager::class.java).clearApplicationUserData()
     }
 }
@@ -114,16 +132,16 @@ import kotlinx.coroutines.*
         Heading(phase.name)
         Hint(speechMetrics)
     }
-    if (pack("asr")==null) Btn("Импорт Whisper") { page = Page.MODELS }
+    if (pack("asr")==null) Btn(tr("Импорт Whisper","Імпорт Whisper","Import Whisper")) { page = Page.MODELS }
     Panel {
-        Hint("Полудуплекс · микрофон только на экране. До 25 с. Нажмите ещё раз для отправки или прервите ответ.")
+        Hint(tr("Полудуплекс · микрофон только на экране. До 25 с. Нажмите ещё раз для отправки или прервите ответ.","Напівдуплекс · мікрофон лише на екрані. До 25 с. Натисніть ще раз для надсилання або зупиніть відповідь.","Half-duplex · mic only while visible. Up to 25 s. Tap again to send or stop to interrupt."))
         Toggle("Hands-free",handsFree) { handsFree = it }
-        Toggle("Без звука",mute) { mute = it; if (it && phase==Phase.SPEAKING) stop() }
+        Toggle(tr("Без звука","Без звуку","Mute"),mute) { mute = it; if (it && phase==Phase.SPEAKING) stop() }
         Actions {
             Button(onClick = { if (mic) finishListening = true else request.launch(Manifest.permission.RECORD_AUDIO) },
-                enabled = mic || !busy) { Text(if (mic) "Отправить" else "Говорить") }
-            Btn("Стоп",busy) { stop() }
-            Btn("Тест TTS",!busy) { launchTask { testSpeech() } }
+                enabled = mic || !busy) { Text(if (mic) tr("Отправить","Надіслати","Send") else tr("Говорить","Говорити","Speak")) }
+            Btn(tr("Стоп","Стоп","Stop"),busy) { stop() }
+            Btn(tr("Тест TTS","Тест TTS","Test TTS"),!busy) { launchTask { testSpeech() } }
         }
     }
     val messages by remember(current) { dao.messages(current) }.collectAsState(emptyList())
@@ -134,15 +152,15 @@ import kotlinx.coroutines.*
     val all by remember { dao.memories() }.collectAsState(emptyList())
     var edit by remember { mutableStateOf(Memo("Факт","")) }
     Panel {
-        Toggle("Учитывать память",enabled("memory")) { on -> launchTask { dao.save(result("memory").copy(disabled = !on)) } }
+        Toggle(tr("Учитывать память","Враховувати пам’ять","Use memory"),enabled("memory")) { on -> launchTask { dao.save(result("memory").copy(disabled = !on)) } }
         Hint("Только подтверждённые вами записи. Не вводите секреты. Удаление записи не меняет историю чата.")
         Actions {
             listOf("Факт","Выбор","Вывод").forEach {
                 FilterChip(edit.kind==it,{ edit = edit.copy(kind=it) }, { Text(it) })
             }
         }
-        Field(edit.body,"Запись",4) { edit = edit.copy(body = it.take(500)) }
-        Btn("Сохранить",edit.body.isNotBlank() && enabled("memory")) {
+        Field(edit.body,tr("Запись","Запис","Entry"),4) { edit = edit.copy(body = it.take(500)) }
+        Btn(tr("Сохранить","Зберегти","Save"),edit.body.isNotBlank() && enabled("memory")) {
             launchTask { dao.save(edit); edit = Memo("Факт","") }
         }
     }
@@ -150,8 +168,8 @@ import kotlinx.coroutines.*
         Hint(m.kind)
         Text(m.body)
         Actions {
-            Btn("Изменить") { edit = m }
-            Confirm("Удалить","Удалить запись?") { launchTask { dao.drop(m) } }
+            Btn(tr("Изменить","Змінити","Edit")) { edit = m }
+            Confirm(tr("Удалить","Видалити","Delete"),tr("Удалить запись?","Видалити запис?","Delete entry?")) { launchTask { dao.drop(m) } }
         }
     } }
 }
@@ -160,21 +178,21 @@ import kotlinx.coroutines.*
     val docs by remember { dao.docs() }.collectAsState(emptyList())
     var q by remember { mutableStateOf("") }
     Panel {
-        Field(subject,"Предмет · пусто для всех") { subject = it.take(48); hits = emptyList() }
+        Field(subject,tr("Предмет · пусто для всех","Предмет · порожньо для всіх","Subject · empty for all")) { subject = it.take(48); hits = emptyList() }
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             listOf("Математика","Українська","English","История","Физика","Биология","Python","C++","Java").forEach {
                 Btn(it) { subject = it; hits = emptyList() }
             }
         }
         DocumentButton("+ TXT, MD, PDF, CSV, DOCX, HTML",vm,"doc")
-        Field(q,"Тема или решение",4) { q = it; hits = emptyList() }
+        Field(q,tr("Тема или решение","Тема або розв’язок","Topic or solution"),4) { q = it; hits = emptyList() }
         Actions {
-            Btn("Найти",q.isNotBlank()) { launchTask {
+            Btn(tr("Найти","Знайти","Find"),q.isNotBlank()) { launchTask {
                 need("rag")
                 hits = library.search(q,subject)
                 if (hits.isEmpty()) status = "Нет источников"
             } }
-            listOf("Объясни по шагам","Подсказка","Проверь решение","Карточки","Тест","Конспект").forEach { mode ->
+            listOf(tr("Объясни по шагам","Поясни покроково","Explain step by step"),tr("Подсказка","Підказка","Hint"),tr("Проверь решение","Перевір розв’язок","Check solution"),tr("Карточки","Картки","Flashcards"),tr("Тест","Тест","Test"),tr("Конспект","Конспект","Summary")).forEach { mode ->
                 Btn(mode,q.isNotBlank()) {
                     draft = "$mode · $subject. Используй материалы библиотеки, укажи, если их нет. $q"
                     page = Page.CHAT
@@ -189,8 +207,8 @@ import kotlinx.coroutines.*
             Heading(doc.name)
             Hint(doc.subject)
             Actions {
-                Btn("Индексировать") { launchTask { library.index(doc,dao.chunks(doc.id).map { it.page to it.body }) } }
-                Confirm("Удалить","Удалить документ и индекс?") { launchTask { dao.drop(doc); hits = emptyList() } }
+                Btn(tr("Индексировать","Індексувати","Reindex")) { launchTask { need("rag"); library.index(doc,dao.chunks(doc.id).map { it.page to it.body }) } }
+                Confirm(tr("Удалить","Видалити","Delete"),tr("Удалить документ и индекс?","Видалити документ та індекс?","Delete document and index?")) { launchTask { dao.drop(doc); hits = emptyList() } }
             }
         }
     }
@@ -200,14 +218,14 @@ import kotlinx.coroutines.*
     Panel {
         Hint("Tesseract · " + get("ocrLang","rus") + " · язык выбирается в моделях. Камера возвращает уменьшенное фото.")
         Actions {
-            DocumentButton("Фото",vm,"image")
-            Btn("Камера") { runCatching { camera.launch(null) }.onFailure { status = "Камера недоступна" } }
+            DocumentButton(tr("Фото","Фото","Photo"),vm,"image")
+            Btn(tr("Камера","Камера","Camera")) { runCatching { camera.launch(null) }.onFailure { status = tr("Камера недоступна","Камера недоступна","Camera unavailable") } }
         }
         picture?.let { bmp ->
-            Image(bmp.asImageBitmap(),"Фото", Modifier.fillMaxWidth().height(220.dp))
+            Image(bmp.asImageBitmap(),tr("Фото","Фото","Photo"), Modifier.fillMaxWidth().height(220.dp))
             Actions {
                 Btn("↻") { picture = Bitmap.createBitmap(bmp,0,0,bmp.width,bmp.height, Matrix().apply { postRotate(90f) },true) }
-                Btn("Обрезать 10%",bmp.width>10 && bmp.height>10) {
+                Btn(tr("Обрезать 10%","Обрізати 10%","Crop 10%"),bmp.width>10 && bmp.height>10) {
                     picture = Bitmap.createBitmap(bmp,bmp.width/10,bmp.height/10,bmp.width*8/10,bmp.height*8/10)
                 }
                 Btn("OCR",!busy) { launchTask {
@@ -217,10 +235,10 @@ import kotlinx.coroutines.*
                 } }
             }
         }
-        Field(scan,"Распознанный текст",10) { scan = it }
+        Field(scan,tr("Распознанный текст","Розпізнаний текст","Recognized text"),10) { scan = it }
         Actions {
-            Btn("В чат",scan.isNotBlank()) { draft = scan; page = Page.CHAT }
-            Btn("В библиотеку",scan.isNotBlank()) { launchTask { need("rag"); library.index(Doc("OCR",subject),listOf(1 to scan)); status="✓" } }
+            Btn(tr("В чат","У чат","To chat"),scan.isNotBlank()) { draft = scan; page = Page.CHAT }
+            Btn(tr("В библиотеку","До бібліотеки","To library"),scan.isNotBlank()) { launchTask { need("rag"); library.index(Doc("OCR",subject),listOf(1 to scan)); status="✓" } }
             Btn("TXT") { export = "scan.txt" to scan }
         }
     }
@@ -229,13 +247,13 @@ import kotlinx.coroutines.*
     var input by remember { mutableStateOf("") }
     var output by remember { mutableStateOf("") }
     Panel {
-        Heading("Калькулятор")
+        Heading(tr("Калькулятор","Калькулятор","Calculator"))
         Hint("sin(deg(30)), cos, tan, ln, sqrt, pi, ^ · 2 km to m")
-        Field(input,"Выражение") { input = it.take(256); output="" }
+        Field(input,tr("Выражение","Вираз","Expression")) { input = it.take(256); output="" }
         Text(output)
         Actions {
             Btn("=") { launchTask { need("calculator"); output = Calculator.calculate(input) } }
-            Btn("Объяснить",output.isNotEmpty()) { draft = "Объясни по шагам: $input = $output"; page = Page.CHAT }
+            Btn(tr("Объяснить","Пояснити","Explain"),output.isNotEmpty()) { draft = "Объясни по шагам: $input = $output"; page = Page.CHAT }
         }
     }
     val all by remember { dao.reminders() }.collectAsState(emptyList())
@@ -243,12 +261,12 @@ import kotlinx.coroutines.*
         status = if (it) "Подтвердите напоминание" else "Уведомления запрещены"
     }
     Panel {
-        Heading("Напоминания")
+        Heading(tr("Напоминания","Нагадування","Reminders"))
         Hint("Локальное время · " + ZoneId.systemDefault() + " · Android может задержать уведомление")
-        Field(reminderText,"Текст",3) { reminderText = it.take(260) }
+        Field(reminderText,tr("Текст","Текст","Text"),3) { reminderText = it.take(260) }
         Field(date,"YYYY-MM-DD HH:mm") { date = it.take(16) }
-        Toggle("Каждый день",daily) { daily = it }
-        Btn("Подтвердить",!busy) {
+        Toggle(tr("Каждый день","Щодня","Daily"),daily) { daily = it }
+        Btn(tr("Подтвердить","Підтвердити","Confirm"),!busy) {
             if (Build.VERSION.SDK_INT >= 33 && !app.notificationsAllowed()) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             else launchTask { remind() }
         }
@@ -259,8 +277,8 @@ import kotlinx.coroutines.*
         val stamp = Instant.ofEpochMilli(r.due).atZone(ZoneId.systemDefault()).format(dateFormat)
         Hint(stamp + if (r.daily) " ↻" else "")
         Actions {
-            Btn("Изменить") { editing = r; date = stamp; daily = r.daily; reminderText = r.body }
-            Btn("Отменить") { launchTask { cancelReminder(r) } }
+            Btn(tr("Изменить","Змінити","Edit")) { editing = r; date = stamp; daily = r.daily; reminderText = r.body }
+            Btn(tr("Отменить","Скасувати","Cancel")) { launchTask { cancelReminder(r) } }
         }
     } }
 }
@@ -284,14 +302,14 @@ import kotlinx.coroutines.*
             Heading(module + "   ·   " + c.status)
             Hint(c.ms.toString() + " ms  " + c.note + "   " + c.manual)
             Actions {
-                Btn("Тест",!busy && !c.disabled) {
+                Btn(tr("Тест","Тест","Test"),!busy && !c.disabled) {
                     when (module) {
                         "gps" -> permissions.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION))
                         "asr" -> permissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
                         else -> diagnose(module)
                     }
                 }
-                Btn(if (c.disabled) "Включить" else "Отключить",!busy && module !in listOf("privacy","resources")) {
+                Btn(if (c.disabled) tr("Включить","Увімкнути","Enable") else tr("Отключить","Вимкнути","Disable"),!busy && module !in listOf("privacy","resources")) {
                     launchTask { dao.save(c.copy(disabled = !c.disabled)) }
                 }
                 listOf("✓","×").forEach { sign -> Btn("Вручную $sign",!busy) { launchTask { dao.save(c.copy(manual = "Manual $sign")) } } }

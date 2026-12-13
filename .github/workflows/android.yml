@@ -22,6 +22,7 @@ jobs:
       - run: scripts/deps.sh
       - run: python3 -m unittest discover -s scripts
       - run: ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest
+      - run: scripts/check-apk.sh
       - uses: actions/upload-artifact@v4
         with:
           name: nexus-arm64-debug

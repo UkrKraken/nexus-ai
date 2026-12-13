@@ -61,7 +61,7 @@ private fun style(region: Region, path: Route?, pins: List<Point>): String {
 @Composable fun Maps(vm: Assistant) = with(vm) {
     var q by remember { mutableStateOf("") }
     var age by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(gps) { while (gps!=null) { age = gps!!.age(); delay(1000) } }
+    LaunchedEffect(gps) { while (true) { age = gps?.age() ?: break; delay(1000) } }
     val request = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
         launchTask { need("gps"); gps = fix(app); path = null }
     }
@@ -69,21 +69,21 @@ private fun style(region: Region, path: Route?, pins: List<Point>): String {
         Text("GPS · " + if (app.granted(Manifest.permission.ACCESS_FINE_LOCATION)) "✓" else "нет доступа")
         gps?.let { Text("± " + it.accuracy + " м · $age с\n" + it.latitude + ", " + it.longitude) }
         Actions {
-            Btn("Где я?",!busy && enabled("gps")) {
+            Btn(tr("Где я?","Де я?","Where am I?"),!busy && enabled("gps")) {
                 request.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION))
             }
-            Btn("Рядом",gps!=null) { launchTask { need("address"); places = listOfNotNull(map().reverse(gps!!.point())); if (places.isEmpty()) status="Нет точек в радиусе 300 м" } }
-            Btn("Открыть карту",!busy) { launchTask { map() } }
-            DocumentButton("Импорт",vm,"map")
+            Btn(tr("Рядом","Поруч","Nearby"),gps!=null) { launchTask { need("address"); places = listOfNotNull(map().reverse(gps!!.point())); if (places.isEmpty()) status="Нет точек в радиусе 300 м" } }
+            Btn(tr("Открыть карту","Відкрити мапу","Open map"),!busy) { launchTask { map() } }
+            DocumentButton(tr("Импорт","Імпорт","Import"),vm,"map")
         }
     }
-    region?.let { m ->
+    region?.takeIf { enabled("map") }?.let { m ->
         MapPanel(vm,m)
         Hint("© OpenStreetMap contributors · ODbL · " + m.date + "\nТолько граф проходов. Не учитывает текущие опасности и перекрытия. Проверяйте путь на месте.")
     }
     Panel {
-        Field(q,"Улица, адрес или POI") { q = it }
-        Btn("Поиск") { launchTask {
+        Field(q,tr("Улица, адрес или POI","Вулиця, адреса або POI","Street, address or POI")) { q = it }
+        Btn(tr("Поиск","Пошук","Search")) { launchTask {
             need("address")
             places = map().search(q)
             if (places.isEmpty()) status = "Не найдено"
@@ -91,7 +91,7 @@ private fun style(region: Region, path: Route?, pins: List<Point>): String {
         Text("A · " + (start?.label ?: "GPS") + "\nB · " + (end?.label ?: "—"))
         Actions {
             Btn("A = GPS") { start = null; path = null }
-            Btn("Пешком",!busy) { launchTask { route() } }
+            Btn(tr("Пешком","Пішки","Walk"),!busy) { launchTask { route() } }
         }
         path?.let { Heading(it.description()); Hint("Между узлами графа, привязка до 100 м") }
     }
@@ -104,7 +104,7 @@ private fun style(region: Region, path: Route?, pins: List<Point>): String {
                 Btn("A") { start = p; path = null }
                 Btn("B") { end = p; path = null }
                 val f = Favorite(p.label,p.point.lat,p.point.lon)
-                Btn(if (f in saved) "★ Убрать" else "☆ Сохранить") {
+                Btn(if (f in saved) tr("★ Убрать","★ Прибрати","★ Remove") else tr("☆ Сохранить","☆ Зберегти","☆ Save")) {
                     launchTask { if (f in saved) dao.drop(f) else dao.save(f) }
                 }
             }

@@ -30,7 +30,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { NexusUi(assistant) }
     }
+    override fun onStart() {
+        super.onStart()
+        assistant.foreground = true
+    }
     override fun onStop() {
+        if (!isChangingConfigurations) assistant.foreground = false
         if (!isChangingConfigurations && (assistant.page == Page.VOICE || assistant.mic ||
                 assistant.phase == Phase.TRANSCRIBING || assistant.phase == Phase.SPEAKING)) assistant.stop()
         super.onStop()
@@ -145,11 +150,11 @@ fun Panel(content: @Composable ColumnScope.() -> Unit) {
                         Text(if (mic) "● MIC" else "● OFFLINE   /   ARM64",fontSize = 10.sp,
                             letterSpacing = 1.sp,color = if (mic) scheme.error else scheme.primary)
                     }
-                }, navigationIcon = { Ic(Icons.Rounded.Menu,"Меню") { scope.launch { drawer.open() } } },
+                }, navigationIcon = { Ic(Icons.Rounded.Menu,tr("Меню","Меню","Menu")) { scope.launch { drawer.open() } } },
                     actions = {
-                        if (busy) Ic(Icons.Rounded.Close,"Стоп") { stop() }
+                        if (busy) Ic(Icons.Rounded.Close,tr("Стоп","Стоп","Stop")) { stop() }
                         else {
-                            Ic(Icons.Rounded.Add,"Новый чат") { select(0) }
+                            Ic(Icons.Rounded.Add,tr("Новый чат","Новий чат","New chat")) { select(0) }
                             Ic(voiceIcon,"Голос") { jump(Page.VOICE) }
                         }
                     })

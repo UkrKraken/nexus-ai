@@ -98,10 +98,10 @@ private fun AnnotatedString.Builder.render(n: Node) {
                         }
                     }
                     Row {
-                        Ic(Icons.Rounded.Share,"Копировать") { clip.setText(AnnotatedString(m.body)) }
-                        if (user) Ic(Icons.Rounded.Edit,"Редактировать как новый запрос") { draft = m.body }
+                        Ic(Icons.Rounded.Share,tr("Копировать","Копіювати","Copy")) { clip.setText(AnnotatedString(m.body)) }
+                        if (user) Ic(Icons.Rounded.Edit,tr("Редактировать как новый запрос","Редагувати як новий запит","Edit as new prompt")) { draft = m.body }
                         else if (m == rows.last() && rows.size > 1 && !busy)
-                            Ic(Icons.Rounded.Refresh,"Повторить") { draft = rows[rows.lastIndex-1].body; send(m) }
+                            Ic(Icons.Rounded.Refresh,tr("Повторить","Повторити","Regenerate")) { draft = rows[rows.lastIndex-1].body; send(m) }
                     }
                 }
             }
@@ -109,18 +109,18 @@ private fun AnnotatedString.Builder.render(n: Node) {
         }
         if (attachment.isNotEmpty()) Btn("×  " + attachment.take(24)) { attachment = "" }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
-            Ic(Icons.Rounded.List,"Диалоги") { page = Page.CHATS }
+            Ic(Icons.Rounded.List,tr("Диалоги","Діалоги","Conversations")) { page = Page.CHATS }
             DocumentButton("+ " + tr("Файл","Файл","File"),vm,"attach")
             Ic(Icons.Rounded.Place,"Карты") { page = Page.MAP }
-            Ic(Icons.Rounded.Build,"Инструменты") { page = Page.TOOLS }
-            Ic(Icons.Rounded.Settings,"Настройки") { page = Page.SETTINGS }
+            Ic(Icons.Rounded.Build,tr("Инструменты","Інструменти","Tools")) { page = Page.TOOLS }
+            Ic(Icons.Rounded.Settings,tr("Настройки","Налаштування","Settings")) { page = Page.SETTINGS }
         }
         Row(Modifier.padding(12.dp),verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(draft,{ draft = it.take(6000) },Modifier.weight(1f),maxLines = 5,
                 shape = RoundedCornerShape(24.dp),placeholder = { Text(tr("Сообщение","Повідомлення","Message")) })
             Spacer(Modifier.width(8.dp))
             FilledIconButton(onClick = { if (busy) stop() else send() },modifier = Modifier.size(50.dp)) {
-                Icon(if (busy) Icons.Rounded.Close else Icons.Rounded.Send,if (busy) "Стоп" else "Отправить")
+                Icon(if (busy) Icons.Rounded.Close else Icons.Rounded.Send,if (busy) tr("Стоп","Стоп","Stop") else tr("Отправить","Надіслати","Send"))
             }
         }
     }
@@ -128,14 +128,14 @@ private fun AnnotatedString.Builder.render(n: Node) {
 @Composable fun History(vm: Assistant) = with(vm) {
     val all by remember { dao.chats() }.collectAsState(emptyList())
     var q by remember { mutableStateOf("") }
-    Field(q,"Поиск по названию") { q = it }
-    Btn("+ Новый чат",!busy) { select(0) }
+    Field(q,tr("Поиск по названию","Пошук за назвою","Search titles")) { q = it }
+    Btn(tr("+ Новый чат","+ Новий чат","+ New chat"),!busy) { select(0) }
     all.filter { it.title.contains(q,true) }.forEach { chat -> key(chat.id) {
         var name by remember { mutableStateOf(chat.title) }
         Panel {
-            Field(name,"Название") { name = it.take(64) }
+            Field(name,tr("Название","Назва","Title")) { name = it.take(64) }
             Actions {
-                Btn("Открыть",!busy) { select(chat.id) }
+                Btn(tr("Открыть","Відкрити","Open"),!busy) { select(chat.id) }
                 Btn("✓",name.isNotBlank()) { launchTask { dao.rename(chat.copy(title=name)) } }
                 listOf("md","txt","csv").forEach { ext ->
                     Btn(ext) { launchTask {
@@ -150,7 +150,7 @@ private fun AnnotatedString.Builder.render(n: Node) {
                         export = "nexus.$ext" to body
                     } }
                 }
-                Confirm("Удалить","Удалить диалог?") { launchTask { dao.drop(chat); if (current == chat.id) select(0) } }
+                Confirm(tr("Удалить","Видалити","Delete"),tr("Удалить диалог?","Видалити діалог?","Delete conversation?")) { launchTask { dao.drop(chat); if (current == chat.id) select(0) } }
             }
         }
     } }
