@@ -67,6 +67,8 @@ interface Records {
     @Query("SELECT * FROM reminders WHERE id=:id") suspend fun reminder(id: Long): Reminder?
     @Query("SELECT * FROM model_registry") fun packs(): Flow<List<Pack>>
     @Query("SELECT * FROM diagnostics") fun checks(): Flow<List<Check>>
+    @Query("SELECT * FROM diagnostics") suspend fun checksOnce(): List<Check>
+    @Query("UPDATE reminders SET due=:due WHERE id=:id") suspend fun move(due: Long, id: Long): Int
     @Query("SELECT * FROM preferences") fun favorites(): Flow<List<Favorite>>
     @Query("SELECT memories.* FROM memories JOIN memo_index ON memories.id=memo_index.rowid WHERE memo_index MATCH :query ORDER BY memories.id DESC LIMIT 4")
     suspend fun memory(query: String): List<Memo>
