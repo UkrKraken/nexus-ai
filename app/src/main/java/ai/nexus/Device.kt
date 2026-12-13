@@ -40,7 +40,7 @@ suspend fun fix(app: Context): Location {
     } ?: error("GPS: за 45 с нет фикса")
 }
 fun Location.point() = Point(latitude, longitude)
-fun Location.age() = (SystemClock.elapsedRealtimeNanos() - elapsedRealtimeNanos) / 1000000000
+fun Location.age() = (android.os.SystemClock.elapsedRealtimeNanos() - elapsedRealtimeNanos) / 1000000000
 
 fun schedule(app: Context, r: Reminder): Operation {
     val job = OneTimeWorkRequestBuilder<NotifyWorker>()

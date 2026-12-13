@@ -64,7 +64,7 @@ class Packages(val app: Context, val cpu: Cpu) {
             require(expected.isBlank() || hash.equals(expected.trim(), true)) { "SHA-256" }
             when (kind) {
                 "llm" -> {
-                    require(count > 100 * MB)
+                    require(count > 100 * MB) { "GGUF: меньше 100 MiB" }
                     require(file.inputStream().use { DataInputStream(it).readInt() } == 0x47475546) { "GGUF" }
                     cpu.exclusive { Native.inspect(file.path.toByteArray()) }
                 }
